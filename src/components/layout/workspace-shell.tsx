@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Bell } from "lucide-react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -12,20 +11,14 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { navigation } from "@/config/navigation";
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const title =
-    navigation.find((item) => item.href === pathname)?.label ?? "Workspace";
+    navigation.find((item) => item.href === pathname)?.label ??
+    (pathname === "/notifications" ? "Notifications" : "Workspace");
   return (
     <SidebarProvider>
       <a
@@ -47,27 +40,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               Preview data
             </Badge>
             <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Notifications"
-                  />
-                }
-              >
-                <Bell aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <p className="px-2 py-3 text-sm text-muted-foreground">
-                  No notifications yet. Live alerts are not connected.
-                </p>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationBell />
           </div>
         </header>
         <main
