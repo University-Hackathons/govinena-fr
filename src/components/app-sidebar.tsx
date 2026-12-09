@@ -182,7 +182,7 @@ function NavUser({
                 }}
               >
                 <Bell className="mr-2 h-4 w-4" />
-                Monitoring
+                Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -226,7 +226,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
         <NavUser
           user={navUser}
           profileHref="/profile"
-          notificationsHref="/monitoring"
+          notificationsHref="/notifications"
         />
       </SidebarFooter>
     </Sidebar>
