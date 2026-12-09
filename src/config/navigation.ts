@@ -1,6 +1,7 @@
 import {
   Activity,
   ChartNoAxesCombined,
+  History,
   LayoutDashboard,
   Settings,
   Sprout,
@@ -18,6 +19,7 @@ export const navigation = [
     icon: ChartNoAxesCombined,
   },
   { href: "/monitoring", label: "Monitoring", icon: Activity },
+  { href: "/history", label: "History", icon: History },
   { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
