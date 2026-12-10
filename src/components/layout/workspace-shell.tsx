@@ -10,7 +10,6 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { navigation } from "@/config/navigation";
 import { useTranslations } from "next-intl";
@@ -42,9 +41,6 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             <span className="truncate text-sm font-medium">{title}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <Badge variant="outline" className="hidden lg:inline-flex">
-              {t("shell.previewData")}
-            </Badge>
             <LanguageSelector />
             <ThemeToggle />
             <NotificationBell />

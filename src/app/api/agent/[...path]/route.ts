@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { runSchema } from "@/features/recommendations/schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 const headers = { "Cache-Control": "private, no-store" };
 function error(status: number) { return NextResponse.json({ error: { message: ({ 400: "Invalid request", 401: "Unauthorized", 403: "Forbidden", 404: "Run not found", 409: "Run changed or is no longer eligible. Reload or generate a new recommendation.", 422: "Check the supplied constraints", 503: "Recommendation service unavailable" } as Record<number, string>)[status] } }, { status, headers }); }
 async function forward(request: NextRequest, params: Promise<{ path: string[] }>) {
@@ -22,6 +23,7 @@ async function forward(request: NextRequest, params: Promise<{ path: string[] }>
   try {
     const response = await backendRequest(`/agent/${path.join("/")}${list ? `?${query}` : ""}`, request.method, body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 409, 422].includes(response.status) ? response.status : 503);
     const data = await response.json();
     return NextResponse.json(list ? z.array(runSchema).parse(data) : runSchema.parse(data), { status: response.status, headers });

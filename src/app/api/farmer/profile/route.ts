@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { backendRequest } from "@/lib/auth/profile";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "no-store" };
 function error(status: number) {
@@ -14,6 +15,7 @@ async function forward(method: "GET" | "PUT", body?: string) {
   try {
     const response = await backendRequest("/farmer/profile", method, body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (response.status === 200 || response.status === 422) {
       return NextResponse.json(await response.json(), { status: response.status, headers });
     }

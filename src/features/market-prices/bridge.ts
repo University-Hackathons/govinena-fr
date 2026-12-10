@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest, type BackendPath } from "@/lib/auth/profile";
 import { accessSchema, auditSchema, comparisonSchema, freshnessSchema, historySchema, importReportSchema, latestSchema } from "./schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const schemas = { access: accessSchema, latest: latestSchema, history: historySchema, comparison: comparisonSchema, freshness: freshnessSchema };
 const headers = { "Cache-Control": "private, no-store" };
@@ -39,6 +40,7 @@ export async function forwardPrices(request: NextRequest, path: string[]) {
   try {
     const response = await backendRequest(`/prices/${path.join("/")}?${query}` as BackendPath, importing ? "POST" : "GET", body, importing ? "text/csv" : "application/json", importing ? 120000 : 15000);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 413, 415, 422].includes(response.status) ? response.status : 503);
     if (originalFile) return new NextResponse(await response.arrayBuffer(), { headers: { ...headers, "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="price-import-${path[1]}.csv"`, "X-Content-Type-Options": "nosniff" } });
     const schema = importing ? importReportSchema : audit ? auditSchema : schemas[path[0] as keyof typeof schemas];

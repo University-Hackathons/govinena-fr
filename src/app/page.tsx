@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { siteConfig } from "@/config/site";
 import { landingCopy } from "@/components/landing/copy";
 
 import { Navigation } from "@/components/landing/Navigation";
@@ -7,6 +9,12 @@ import { Features } from "@/components/landing/Features";
 import { OrderFlow } from "@/components/landing/OrderFlow";
 import { Footer } from "@/components/landing/Footer";
 import { landingSectionIds } from "@/components/landing/sections";
+
+export const metadata: Metadata = {
+  title: { absolute: `${siteConfig.name} · Farmer market decisions for Sri Lanka` },
+  description: siteConfig.description,
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   const copy = landingCopy;

@@ -1,4 +1,4 @@
-// English preview copy. Full localization is not connected yet.
+// Public landing copy (English). The signed-in workspace is localized (en/si/ta).
 export const landingCopy = {
   brand: "GoviNena",
   logoAlt: "GoviNena",

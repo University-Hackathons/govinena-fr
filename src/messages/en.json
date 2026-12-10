@@ -17,7 +17,7 @@
   "shell": {
     "skipToContent": "Skip to content",
     "workspace": "Workspace",
-    "previewData": "Preview data",
+    "account": "Account",
     "profile": "Profile",
     "notifications": "Notifications",
     "signOut": "Sign out",

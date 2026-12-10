@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { backendRequest } from "@/lib/auth/profile";
 import { estimateHistorySchema, logisticsSchema } from "./schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "private, no-store" };
 function error(status: number) {
@@ -21,6 +22,7 @@ export async function forwardLogistics(request: NextRequest, action: string) {
   try {
     const response = await backendRequest(`/logistics/${action}?${query}`, estimating ? "POST" : "GET", body, "application/json", 30000);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) {
       if (response.status === 422) return NextResponse.json(await response.json(), { status: 422, headers });
       return error([401, 403, 404, 409].includes(response.status) ? response.status : 503);

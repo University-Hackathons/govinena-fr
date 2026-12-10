@@ -22,7 +22,8 @@ export async function backendRequest(path: BackendPath, method = "GET", body?: s
         throw new Error("API_BASE_URL is not configured.");
     return fetch(`${origin.replace(/\/$/, "")}/api/v1${path}`, {
         method,
-        headers: { Authorization: `Bearer ${session.access_token}`, ...(body ? { "Content-Type": contentType } : {}) },
+        // A per-request correlation ID lets backend logs be matched to this server request.
+        headers: { Authorization: `Bearer ${session.access_token}`, "X-Request-ID": `fe-${crypto.randomUUID().replaceAll("-", "")}`, ...(body ? { "Content-Type": contentType } : {}) },
         body,
         cache: "no-store",
         signal: AbortSignal.timeout(timeout),

@@ -1,0 +1,46 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Format-valid placeholders so the build and server start; no real credentials in CI.
+  # Credential-gated Playwright specs skip without E2E_* secrets.
+  SUPABASE_URL: https://ci-placeholder.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+  API_BASE_URL: http://127.0.0.1:8000
+  NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+  NEXT_PUBLIC_SITE_URL: https://govinena.example.com
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright (production build)
+        run: |
+          npx next start -p 3100 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:3100/login && break; sleep 1; done
+          E2E_BASE_URL=http://127.0.0.1:3100 npx playwright test
