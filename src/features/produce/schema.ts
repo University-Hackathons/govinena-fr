@@ -47,7 +47,7 @@ const localTimestamp = z.string().refine((value) => { try { sriLankaInputToISO(v
 const readable = z.string().trim().min(2, "Enter at least 2 characters.").max(120).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), "Remove control characters.");
 const optionalCoordinate = (min: number, max: number) => z.string().refine((value) => !value || Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max, "Choose a valid location or remove the pin.");
 export const produceFormSchema = z.object({
-  crop_id: id.min(1, "Select a crop."),
+  crop_id: z.string().min(1, "Select a crop.").regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "Select a crop."),
   quantity_kg: z.string().trim().refine((value) => /^\d+(?:\.\d{1,3})?$/.test(value) && Number(value) > 0 && Number(value) <= 1000000, "Enter a quantity above 0 and up to 1,000,000 kg, with at most 3 decimal places."),
   quality: z.string().trim().max(80), notes: z.string().trim().max(2000).refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), "Remove control characters."),
   harvested_at: localTimestamp, sell_by: localTimestamp,

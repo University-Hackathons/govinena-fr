@@ -13,19 +13,25 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { navigation } from "@/config/navigation";
+import { useTranslations } from "next-intl";
+import { LanguageSelector } from "@/features/localization/language-selector";
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const title =
-    navigation.find((item) => item.href === pathname)?.label ??
-    (pathname === "/notifications" ? "Notifications" : "Workspace");
+  const t = useTranslations();
+  const current = navigation.find((item) => item.href === pathname);
+  const title = current
+    ? t(`nav.${current.key}`)
+    : pathname === "/notifications"
+      ? t("nav.notifications")
+      : t("shell.workspace");
   return (
     <SidebarProvider>
       <a
         href="#workspace-content"
         className="sr-only fixed top-4 left-4 z-50 rounded-md bg-background p-3 focus:not-sr-only"
       >
-        Skip to content
+        {t("shell.skipToContent")}
       </a>
       <AppSidebar />
       <SidebarInset className="min-w-0">
@@ -35,10 +41,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             <Separator orientation="vertical" className="h-4" />
             <span className="truncate text-sm font-medium">{title}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="hidden sm:inline-flex">
-              Preview data
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Badge variant="outline" className="hidden lg:inline-flex">
+              {t("shell.previewData")}
             </Badge>
+            <LanguageSelector />
             <ThemeToggle />
             <NotificationBell />
           </div>

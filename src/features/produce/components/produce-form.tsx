@@ -18,7 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import Loader from "@/components/Loader";
 import { saveProduce } from "../api";
-import { produceDefaults, produceFormSchema, statusLabels, statuses, toSriLankaInput, type ProduceBatch, type ProduceFormValues } from "../schema";
+import { useTranslations } from "next-intl";
+import { useValidationMessage } from "@/i18n/validation";
+import { produceDefaults, produceFormSchema, statuses, toSriLankaInput, type ProduceBatch, type ProduceFormValues } from "../schema";
 
 function Field({ name, label, error, children, hint }: { name: string; label: string; error?: string; children: ReactNode; hint?: string }) {
   return <div className="min-w-0 space-y-2"><Label htmlFor={name}>{label}</Label>{children}{hint && <p id={`${name}-hint`} className="text-xs text-muted-foreground">{hint}</p>}{error && <p id={`${name}-error`} role="alert" className="text-sm text-destructive">{error}</p>}</div>;
@@ -26,6 +28,7 @@ function Field({ name, label, error, children, hint }: { name: string; label: st
 
 export function ProduceForm({ initialBatch, profile, mapToken }: { initialBatch: ProduceBatch | null; profile: FarmerProfile; mapToken: string }) {
   const router = useRouter(); const queries = useQueryClient(); const [saveError, setSaveError] = useState("");
+  const t = useTranslations("produceForm"); const ts = useTranslations("status"); const tv = useValidationMessage();
   const { register, control, handleSubmit, reset, setValue, formState: { errors, isSubmitting, isDirty } } = useForm<ProduceFormValues>({
     resolver: zodResolver(produceFormSchema), defaultValues: produceDefaults(initialBatch, profile),
   });
@@ -40,10 +43,10 @@ export function ProduceForm({ initialBatch, profile, mapToken }: { initialBatch:
       const batch = await saveProduce(values, initialBatch?.id, initialBatch ? produceDefaults(initialBatch, profile) : undefined);
       reset(produceDefaults(batch, profile));
       await queries.invalidateQueries({ queryKey: ["produce"] });
-      toast.success(initialBatch ? "Produce batch updated." : "Produce batch added.");
+      toast.success(initialBatch ? t("updated") : t("added"));
       router.push(`/produce/${batch.id}`); router.refresh();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Your produce batch could not be saved. Please try again.";
+      const message = error instanceof Error ? error.message : t("saveFailed");
       setSaveError(message); toast.error(message);
     }
   }
@@ -54,41 +57,41 @@ export function ProduceForm({ initialBatch, profile, mapToken }: { initialBatch:
     </Select>} />;
   }
   return <div className="mx-auto max-w-4xl space-y-6">
-    <Link href={back} className="text-sm underline underline-offset-4">Back to {initialBatch ? "batch" : "produce"}</Link>
-    <header className="space-y-2"><h1 className="text-2xl font-semibold">{initialBatch ? "Edit produce" : "Add produce"}</h1><p className="text-sm text-muted-foreground">Fields marked * are required. Dates and times use Sri Lanka time (UTC+05:30).</p></header>
-    <form noValidate onSubmit={handleSubmit(save, () => toast.error("Check the highlighted fields and try again."))} className="space-y-6">
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6"><legend className="sr-only">Produce batch details</legend>
-        <Card><CardHeader><CardTitle>Harvest details</CardTitle></CardHeader><CardContent className="space-y-5">
-          <Controller control={control} name="crop_id" render={({ field }) => <CropSelector id="crop_id" name={field.name} label="Crop" value={field.value || null} onValueChange={(value) => field.onChange(value ?? "")} disabled={isSubmitting} error={errors.crop_id?.message} required />} />
-          {initialBatch && !initialBatch.crop.active && <p className="text-sm text-muted-foreground">This crop is inactive in the catalog. You can keep it for this existing batch or choose an active crop.</p>}
+    <Link href={back} className="text-sm underline underline-offset-4">{initialBatch ? t("backToBatch") : t("backToProduce")}</Link>
+    <header className="space-y-2"><h1 className="text-2xl font-semibold">{initialBatch ? t("editTitle") : t("addTitle")}</h1><p className="text-sm text-muted-foreground">{t("intro")}</p></header>
+    <form noValidate onSubmit={handleSubmit(save, () => toast.error(tv("Check the highlighted fields and try again.")!))} className="space-y-6">
+      <fieldset disabled={isSubmitting} className="min-w-0 space-y-6"><legend className="sr-only">{t("detailsLegend")}</legend>
+        <Card><CardHeader><CardTitle>{t("harvestDetails")}</CardTitle></CardHeader><CardContent className="space-y-5">
+          <Controller control={control} name="crop_id" render={({ field }) => <CropSelector id="crop_id" name={field.name} label={t("crop")} value={field.value || null} onValueChange={(value) => field.onChange(value ?? "")} disabled={isSubmitting} error={tv(errors.crop_id?.message)} required />} />
+          {initialBatch && !initialBatch.crop.active && <p className="text-sm text-muted-foreground">{t("inactiveCrop")}</p>}
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field name="quantity_kg" label="Quantity in kg *" error={errors.quantity_kg?.message} hint="Above 0, up to 1,000,000 kg; at most 3 decimal places."><Input {...register("quantity_kg")} {...a11y("quantity_kg")} type="number" inputMode="decimal" step="0.001" min="0.001" max="1000000" required /></Field>
-            <Field name="quality" label="Grade or quality (optional)" error={errors.quality?.message} hint="Your description; no certification is implied."><Input {...register("quality")} {...a11y("quality")} maxLength={80} /></Field>
-            <Field name="harvested_at" label="Harvest date and time *" error={errors.harvested_at?.message}>
+            <Field name="quantity_kg" label={t("quantity")} error={tv(errors.quantity_kg?.message)} hint={t("quantityHint")}><Input {...register("quantity_kg")} {...a11y("quantity_kg")} type="number" inputMode="decimal" step="0.001" min="0.001" max="1000000" required /></Field>
+            <Field name="quality" label={t("quality")} error={tv(errors.quality?.message)} hint={t("qualityHint")}><Input {...register("quality")} {...a11y("quality")} maxLength={80} /></Field>
+            <Field name="harvested_at" label={t("harvestedAt")} error={tv(errors.harvested_at?.message)}>
               <Input {...register("harvested_at")} {...a11y("harvested_at")} type="datetime-local" required />
-              <Button type="button" variant="ghost" size="sm" onClick={() => setValue("harvested_at", toSriLankaInput(new Date().toISOString()), { shouldDirty: true, shouldValidate: true })}>Use current time</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setValue("harvested_at", toSriLankaInput(new Date().toISOString()), { shouldDirty: true, shouldValidate: true })}>{t("useCurrentTime")}</Button>
             </Field>
-            <Field name="sell_by" label="Latest acceptable sale date and time *" error={errors.sell_by?.message} hint="After harvest; available and reserved batches need a future deadline."><Input {...register("sell_by")} {...a11y("sell_by")} type="datetime-local" required /></Field>
-            <Field name="status" label="Status *" error={errors.status?.message}>{selectField("status", statuses.filter((status) => status !== "archived").map((value) => ({ value, label: statusLabels[value] })))}</Field>
+            <Field name="sell_by" label={t("sellBy")} error={tv(errors.sell_by?.message)} hint={t("sellByHint")}><Input {...register("sell_by")} {...a11y("sell_by")} type="datetime-local" required /></Field>
+            <Field name="status" label={t("status")} error={tv(errors.status?.message)}>{selectField("status", statuses.filter((status) => status !== "archived").map((value) => ({ value, label: ts(value) })))}</Field>
           </div>
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Source location</CardTitle><CardDescription>Starts with your saved farmer location. A district and town are enough; the pin is optional.</CardDescription></CardHeader><CardContent className="space-y-5">
+        <Card><CardHeader><CardTitle>{t("sourceLocation")}</CardTitle><CardDescription>{t("sourceLocationHint")}</CardDescription></CardHeader><CardContent className="space-y-5">
           <Button type="button" variant="outline" onClick={() => {
             for (const name of ["district", "town"] as const) setValue(name, profile[name], { shouldDirty: true, shouldValidate: true });
             for (const name of ["latitude", "longitude"] as const) setValue(name, profile[name]?.toString() ?? "", { shouldDirty: true, shouldValidate: true });
-          }}>Use farmer profile location</Button>
+          }}>{t("useProfileLocation")}</Button>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field name="district" label="Source district *" error={errors.district?.message}>{selectField("district", districts.map((value) => ({ value, label: value })))}</Field>
-            <Field name="town" label="Source town or village *" error={errors.town?.message}><Input {...register("town")} {...a11y("town")} autoComplete="address-level2" required maxLength={120} /></Field>
+            <Field name="district" label={t("district")} error={tv(errors.district?.message)}>{selectField("district", districts.map((value) => ({ value, label: value })))}</Field>
+            <Field name="town" label={t("town")} error={tv(errors.town?.message)}><Input {...register("town")} {...a11y("town")} autoComplete="address-level2" required maxLength={120} /></Field>
           </div>
           <LocationPicker token={mapToken} latitude={latitude} longitude={longitude} disabled={isSubmitting} onChange={(location) => {
             setValue("latitude", location?.latitude.toFixed(3) ?? "", { shouldDirty: true, shouldValidate: true });
             setValue("longitude", location?.longitude.toFixed(3) ?? "", { shouldDirty: true, shouldValidate: true });
           }} />
-          {(errors.latitude || errors.longitude) && <p role="alert" className="text-sm text-destructive">Choose a valid map location or remove the pin.</p>}
+          {(errors.latitude || errors.longitude) && <p role="alert" className="text-sm text-destructive">{tv("Choose a valid map location or remove the pin.")}</p>}
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Notes</CardTitle></CardHeader><CardContent><Field name="notes" label="Batch notes (optional)" error={errors.notes?.message}><Textarea {...register("notes")} {...a11y("notes")} maxLength={2000} rows={4} /></Field></CardContent></Card>
-        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || (!!initialBatch && !isDirty)} aria-busy={isSubmitting}>{isSubmitting && <Loader size={16} label="Saving produce" />}{isSubmitting ? "Saving…" : initialBatch ? "Save changes" : "Add produce batch"}</Button><Button asChild variant="outline"><Link href={back}>Cancel</Link></Button>{isDirty && <p className="self-center text-xs text-muted-foreground">You have unsaved changes.</p>}</div>
+        <Card><CardHeader><CardTitle>{t("notes")}</CardTitle></CardHeader><CardContent><Field name="notes" label={t("batchNotes")} error={tv(errors.notes?.message)}><Textarea {...register("notes")} {...a11y("notes")} maxLength={2000} rows={4} /></Field></CardContent></Card>
+        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || (!!initialBatch && !isDirty)} aria-busy={isSubmitting}>{isSubmitting && <Loader size={16} label={t("savingLabel")} />}{isSubmitting ? t("saving") : initialBatch ? t("saveChanges") : t("addBatch")}</Button><Button asChild variant="outline"><Link href={back}>{t("cancel")}</Link></Button>{isDirty && <p className="self-center text-xs text-muted-foreground">{t("unsaved")}</p>}</div>
       </fieldset>
       {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
     </form>

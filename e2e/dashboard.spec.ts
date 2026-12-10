@@ -33,7 +33,7 @@ test("farmer dashboard shows real summaries, shortcuts and a usable mobile layou
   await expect(page).toHaveURL(/\/produce\/new$/);
   await page.goBack();
   await page.getByRole("link", { name: "Generate recommendation" }).first().click();
-  await expect(page).toHaveURL(/\/recommendations\/new$/);
+  await expect(page).toHaveURL(/\/recommendations$/);
 });
 
 test("dashboard API rejects anonymous and unsupported requests", async ({ request }) => {

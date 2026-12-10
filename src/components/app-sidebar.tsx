@@ -30,6 +30,7 @@ import { useAuth } from "@/context/AuthContext";
 import { navigation } from "@/config/navigation";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 function AppLogo() {
   return (
@@ -118,6 +119,7 @@ function NavUser({
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
+  const t = useTranslations("shell");
 
   return (
     <SidebarMenu>
@@ -173,7 +175,7 @@ function NavUser({
                 className="cursor-pointer"
               >
                 <User className="mr-2 h-4 w-4" />
-                Profile
+                {t("profile")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
@@ -182,7 +184,7 @@ function NavUser({
                 }}
               >
                 <Bell className="mr-2 h-4 w-4" />
-                Notifications
+                {t("notifications")}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -197,12 +199,13 @@ function NavUser({
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const t = useTranslations();
   const navGroups: NavMenuGroup[] = [
     {
       id: "workspace",
-      label: "Workspace",
+      label: t("shell.workspace"),
       items: navigation.map((item) => ({
-        title: item.label,
+        title: t(`nav.${item.key}`),
         url: item.href,
         icon: item.icon,
         isActive:

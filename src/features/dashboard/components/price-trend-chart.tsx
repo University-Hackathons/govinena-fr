@@ -1,13 +1,15 @@
 "use client";
 
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatComparisonLKR } from "@/features/comparisons/schema";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/i18n/use-format";
 import { chartRows, type TrendSeries } from "../schema";
 
 export function PriceTrendChart({ series, startDate, endDate }: { series: TrendSeries; startDate: string; endDate: string }) {
+  const t = useTranslations("dashboard"); const format = useFormat();
   if (!series.points.length)
-    return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-testid="trend-empty">No verified wholesale prices for {series.crop_name} in this period. Nothing is shown rather than an estimate.</p>;
-  const rows = chartRows(series, startDate, endDate);
+    return <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-testid="trend-empty">{t("noPrices", { crop: series.crop_name })}</p>;
+  const rows = chartRows(series, startDate, endDate, format.locale);
   return (
     <figure className="min-w-0" data-testid="trend-chart">
       <div className="h-56 min-w-0 sm:h-64" aria-hidden="true">
@@ -17,8 +19,8 @@ export function PriceTrendChart({ series, startDate, endDate }: { series: TrendS
             <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={24} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
             <YAxis width={48} axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} domain={["auto", "auto"]} />
             <Tooltip
-              formatter={(value, name) => (Array.isArray(value) ? [`${formatComparisonLKR(value[0])} – ${formatComparisonLKR(value[1])}`, "Range"] : [formatComparisonLKR(Number(value)), name === "median" ? "Median" : String(name)])}
-              labelFormatter={(label, payload) => `${label} · ${payload?.[0]?.payload?.observations ?? 0} observation(s)`}
+              formatter={(value, name) => (Array.isArray(value) ? [`${format.lkr(value[0])} – ${format.lkr(value[1])}`, t("range")] : [format.lkr(Number(value)), name === "median" ? t("median") : String(name)])}
+              labelFormatter={(label, payload) => `${label} · ${t("observations")}: ${payload?.[0]?.payload?.observations ?? 0}`}
             />
             <Area dataKey="range" stroke="none" fill="var(--chart-1)" fillOpacity={0.15} connectNulls={false} isAnimationActive={false} />
             <Line dataKey="median" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />
@@ -26,13 +28,11 @@ export function PriceTrendChart({ series, startDate, endDate }: { series: TrendS
         </ResponsiveContainer>
       </div>
       <table className="sr-only">
-        <caption>Verified wholesale price per kg for {series.crop_name}, by day. Days without observations are omitted.</caption>
-        <thead><tr><th>Date</th><th>Median</th><th>Lowest</th><th>Highest</th><th>Observations</th></tr></thead>
+        <caption>{t("tableCaption", { crop: series.crop_name })}</caption>
+        <thead><tr><th>{t("date")}</th><th>{t("median")}</th><th>{t("lowest")}</th><th>{t("highest")}</th><th>{t("observations")}</th></tr></thead>
         <tbody>{series.points.map((point) => <tr key={point.date}><td>{point.date}</td><td>{point.median_price_per_kg}</td><td>{point.min_price_per_kg}</td><td>{point.max_price_per_kg}</td><td>{point.observations}</td></tr>)}</tbody>
       </table>
-      <figcaption className="mt-2 text-xs leading-5 text-muted-foreground">
-        Median (line) and lowest–highest range (shaded) of verified wholesale observations across {series.markets} market{series.markets === 1 ? "" : "s"}, all qualities. Prices were observed on {series.observation_days} of the days shown; gaps mean no observation, not a zero price.
-      </figcaption>
+      <figcaption className="mt-2 text-xs leading-5 text-muted-foreground">{t("chartCaption", { markets: series.markets, days: series.observation_days })}</figcaption>
     </figure>
   );
 }

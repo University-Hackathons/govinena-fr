@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LocationPicker } from "./location-picker";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import Loader from "@/components/Loader";
 import {
@@ -35,6 +36,7 @@ export function ProfileEditor({ initialProfile, onboarding = false, mapToken = "
   initialProfile: FarmerProfile | null; onboarding?: boolean; mapToken?: string;
 }) {
   const router = useRouter();
+  const tp = useTranslations("profile");
   const [saved, setSaved] = useState(initialProfile);
   const {
     register, control, handleSubmit, reset, setValue, clearErrors, setError,
@@ -183,7 +185,7 @@ export function ProfileEditor({ initialProfile, onboarding = false, mapToken = "
           <Card>
             <CardHeader><CardTitle>Preferences</CardTitle></CardHeader>
             <CardContent className="grid gap-5 sm:grid-cols-2">
-              <ProfileField name="preferred_language" label="Preferred language *" error={errors.preferred_language?.message} hint="Saves your preference. The current interface remains in English.">
+              <ProfileField name="preferred_language" label="Preferred language *" error={errors.preferred_language?.message} hint={tp("languageHint")}>
                 {selectField("preferred_language", [
                   { value: "en", label: "English" }, { value: "si", label: "සිංහල (Sinhala)" }, { value: "ta", label: "தமிழ் (Tamil)" },
                 ])}

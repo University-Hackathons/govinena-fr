@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { runSchema } from "@/features/recommendations/schema";
+import { useTranslations } from "next-intl";
+import { useAppLocale } from "@/i18n/use-format";
 import { useAuth } from "@/context/AuthContext";
 import type { FarmerProfile } from "@/features/farmer-profile/schema";
 import { type ProduceBatch, formatBatchDate, sriLankaInputToISO, toSriLankaInput } from "@/features/produce/schema";
@@ -67,6 +69,7 @@ function constraintDefaults(initial: Record<string, unknown> | undefined, profil
   return { common, candidates: candidates.length ? candidates : [blank()] };
 }
 export function MarketComparison({ batch, profile, agentMode = false, initialConstraints, agentAction }: { batch: ProduceBatch; profile: FarmerProfile | null; agentMode?: boolean; initialConstraints?: Record<string, unknown>; agentAction?: { runId: string; revision: number } }) {
+  const locale = useAppLocale(); const tr = useTranslations("recommendation");
   const { user } = useAuth(); const router = useRouter(); const pathname = usePathname(); const params = useSearchParams();
   const snapshotID = agentMode ? null : params.get("comparison");
   const [common, setCommon] = useState(() => constraintDefaults(initialConstraints, profile).common);
@@ -100,10 +103,10 @@ export function MarketComparison({ batch, profile, agentMode = false, initialCon
         return { market_id: row.market_id, transport, additional_market_fee_lkr: row.fee || "0", expected_arrival_at: row.arrival ? sriLankaInputToISO(row.arrival) : null };
       });
       if (agentMode) {
-        const constraints = { produce_batch_id: batch.id, market_ids: candidates.map((row) => row.market_id), price_type: priceType, storage_condition: storage, assume_no_loss: noLoss, market_overrides: overrides };
+        const constraints = { produce_batch_id: batch.id, market_ids: candidates.map((row) => row.market_id), price_type: priceType, storage_condition: storage, assume_no_loss: noLoss, market_overrides: overrides, language: locale };
         const response = await fetch(agentAction ? `/api/agent/runs/${agentAction.runId}/resume` : "/api/agent/recommendations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(agentAction ? { revision: agentAction.revision, constraints } : constraints) });
         if (!response.ok) throw new Error(response.status === 409 ? "This run or batch changed. Reload or create a new recommendation." : "The recommendation could not be queued. Check your constraints and retry.");
-        const run = runSchema.parse(await response.json()); toast.success("Recommendation run queued."); router.push(`/recommendations/${run.id}`); return;
+        const run = runSchema.parse(await response.json()); toast.success(tr("queued")); router.push(`/recommendations/${run.id}`); return;
       }
       const response = await fetch("/api/comparisons", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify({ produce_batch_id: batch.id, market_ids: candidates.map((row) => row.market_id), price_type: priceType, storage_condition: storage, assume_no_loss: noLoss, market_overrides: overrides }) });
       if (!response.ok) throw new Error(response.status === 401 ? "Your session expired. Sign in again." : response.status === 422 ? "Check the selected markets, capacity, dates, distances and quotes." : response.status === 404 ? "This batch is unavailable." : "The comparison could not be completed. Your inputs remain here; please retry.");

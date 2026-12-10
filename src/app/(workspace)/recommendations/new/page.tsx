@@ -7,6 +7,9 @@ import { backendRequest } from "@/lib/auth/profile";
 import { runSchema } from "@/features/recommendations/schema";
 import { MarketComparison } from "@/features/comparisons/components/market-comparison";
 import { LoadingState } from "@/components/states/loading-state";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatNumber } from "@/i18n/format";
+import { isLocale } from "@/i18n/config";
 export const metadata = { title: "Generate market recommendation" };
 async function Form({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
@@ -21,6 +24,9 @@ async function Form({ searchParams }: { searchParams: Promise<Record<string, str
     initial = run.constraints;
     if (query.resume === "1" && ["needs_input", "failed"].includes(run.status)) action = { runId: run.id, revision: run.revision };
   }
-  return <article className="mx-auto max-w-4xl space-y-6"><h1 className="text-2xl font-semibold">{action ? "Update inputs and resume" : "Generate Recommendation"}</h1><p className="text-sm text-muted-foreground">{batch.crop.name_en} · {batch.quantity_kg} kg. Verified tools determine all figures. The agent cannot execute sales or payments.</p><MarketComparison key={action?.runId ?? batch.id} batch={batch} profile={profile} agentMode initialConstraints={initial} agentAction={action} /></article>;
+  const [t, locale] = await Promise.all([getTranslations("recommendation"), getLocale()]);
+  const language = isLocale(locale) ? locale : "en";
+  const crop = language === "si" ? batch.crop.name_si : language === "ta" ? batch.crop.name_ta : batch.crop.name_en;
+  return <article className="mx-auto max-w-4xl space-y-6"><h1 className="text-2xl font-semibold">{action ? t("resumeTitle") : t("generateTitle")}</h1><p className="text-sm text-muted-foreground">{t("generateIntro", { crop: crop || batch.crop.name_en, quantity: `${formatNumber(batch.quantity_kg, language)} kg` })}</p><MarketComparison key={action?.runId ?? batch.id} batch={batch} profile={profile} agentMode initialConstraints={initial} agentAction={action} /></article>;
 }
 export default function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) { return <Suspense fallback={<LoadingState label="Loading farmer constraints…" />}><Form searchParams={searchParams} /></Suspense>; }
