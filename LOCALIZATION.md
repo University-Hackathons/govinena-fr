@@ -1,0 +1,32 @@
+# Localization (frontend)
+
+- Library: `next-intl` 4, without locale URL prefixes, so all existing routes are unchanged.
+  - The locale is resolved in the authenticated workspace layout (`src/i18n/request.ts`): farmer profile `preferred_language`, then the `NEXT_LOCALE` cookie, then English.
+  - The public landing page and the login page stay English and statically prerendered.
+- Catalogs: `src/messages/{en,si,ta}.json`. English is the base. `mergeMessages` falls back to English for any missing or blank key, and `getMessageFallback` prevents crashes.
+- Language selector: in the workspace header (`src/features/localization/language-selector.tsx`). It saves the choice through `PUT /api/farmer/profile/language` (BFF with same-origin check and strict validation), sets the cookie, and refreshes. Saving the language in the profile editor applies it as well.
+- Validation: schemas keep their English messages, and `src/i18n/validation-keys.ts` maps them to translated keys. Unmapped messages show as-is.
+- Formatting (`src/i18n/format.ts`): exact BigInt LKR formatting with a localized currency label (LKR / රු. / ரூ.), plus `si-LK`/`ta-LK` digit grouping and dates in the Asia/Colombo timezone. Digits never change.
+- Fonts: self-hosted Noto Sans Sinhala and Noto Sans Tamil via `@fontsource`. `unicode-range` means they download only when needed.
+- Translated so far:
+  - workspace navigation and header
+  - language selector
+  - dashboard and price chart
+  - produce add/edit form and its validation
+  - recommendation list and detail (statuses, tools, actions, explanation)
+  - the new-recommendation page header
+  - the notification bell and items
+  - the profile language hint
+- Not yet translated (shown in English):
+  - landing, login and onboarding pages
+  - produce list and detail
+  - the market comparison form
+  - markets and prices
+  - monitoring
+  - decision history
+  - settings
+  - the full notifications page
+  - catalog search selectors
+- Tests:
+  - `tests/localization.test.mjs` covers key parity, placeholder parity, fallback, formatting and validation coverage.
+  - `e2e/localization.spec.ts`: the main flow needs `E2E_FARMER_EMAIL` and `E2E_FARMER_PASSWORD`. The API test always runs.

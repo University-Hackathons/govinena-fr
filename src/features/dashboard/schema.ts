@@ -46,7 +46,7 @@ export type TrendSeries = DashboardSummary["price_trends"]["series"][number];
 export type ChartRow = { date: string; label: string; median: number | null; range: [number, number] | null; observations: number };
 
 /** One row per calendar day. Days without verified observations stay null so the chart shows a gap. */
-export function chartRows(series: TrendSeries, startDate: string, endDate: string): ChartRow[] {
+export function chartRows(series: TrendSeries, startDate: string, endDate: string, locale: "en" | "si" | "ta" = "en"): ChartRow[] {
   const byDate = new Map(series.points.map((point) => [point.date, point]));
   const rows: ChartRow[] = [];
   const end = new Date(`${endDate}T00:00:00Z`);
@@ -55,7 +55,7 @@ export function chartRows(series: TrendSeries, startDate: string, endDate: strin
     const point = byDate.get(date);
     rows.push({
       date,
-      label: new Intl.DateTimeFormat("en-LK", { day: "numeric", month: "short", timeZone: "UTC" }).format(cursor),
+      label: new Intl.DateTimeFormat(`${locale}-LK`, { day: "numeric", month: "short", timeZone: "UTC" }).format(cursor),
       median: point ? Number(point.median_price_per_kg) : null,
       range: point ? [Number(point.min_price_per_kg), Number(point.max_price_per_kg)] : null,
       observations: point?.observations ?? 0,
