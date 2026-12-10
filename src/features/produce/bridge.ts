@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { producePageSchema, produceSchema } from "./schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "private, no-store" };
 function error(status: number) {
@@ -30,6 +31,7 @@ export async function forwardProduce(request: NextRequest, method: "GET" | "POST
   try {
     const response = await backendRequest(`/produce${id ? `/${id}` : `?${query}`}`, method, body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) {
       if (response.status === 422) return NextResponse.json(await response.json(), { status: 422, headers });
       return error([401, 403, 404, 409].includes(response.status) ? response.status : 503);

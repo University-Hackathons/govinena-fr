@@ -215,7 +215,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   ];
   const navUser = user
     ? { name: user.name, email: user.email }
-    : { name: "Preview workspace", email: "No account connected" };
+    : { name: t("shell.account"), email: "" };
 
   return (
     <Sidebar collapsible="icon" {...props}>

@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { locales } from "@/i18n/config";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "no-store" };
 const bodySchema = z.object({ preferred_language: z.enum(locales) }).strict();
@@ -21,6 +22,7 @@ export async function PUT(request: NextRequest) {
   try {
     const response = await backendRequest("/farmer/profile/language", "PUT", body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 422].includes(response.status) ? response.status : 503);
     const data = await response.json();
     return NextResponse.json({ preferred_language: z.enum(locales).parse(data.preferred_language) }, { headers });

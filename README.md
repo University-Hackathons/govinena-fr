@@ -1,16 +1,60 @@
 # AgriMarket — GoviNena frontend
 
-Feature 06 adds transportation estimates, manual/quote fallback, cost breakdowns and recorded assumptions inside produce details. See [LOGISTICS.md](LOGISTICS.md) for setup, files changed, checks and manual verification.
+Next.js frontend of the GoviNena farmer market decision support system. The public introduction is at `/`; the signed-in workspace shows real, verified records only (no preview fixtures).
 
-Feature 05 adds `/markets/prices`, source-backed price tables, history charts, freshness and an admin-only verified CSV import. See [MARKET_PRICES.md](MARKET_PRICES.md) for setup, audit behavior, files changed and verification.
+## System architecture
 
-Feature 03 implements the crop catalog and wholesale market directory at `/markets`, including market details and reusable selectors. See [CATALOG.md](CATALOG.md) for setup, source handling, file changes and verification.
+GoviNena (product name **AgriMarket**) helps Sri Lankan farmers decide where and when to sell
+their produce. It compares verified market prices against transport costs and quantity loss,
+recommends a market with a grounded explanation in English, Sinhala or Tamil, and keeps
+monitoring that decision until the sale.
 
-Feature 02 adds farmer profiles and preferences. See [FARMER_PROFILE.md](FARMER_PROFILE.md) for API contracts, migration steps, file changes, verification, and current environment limitations.
+```text
+ Browser (farmer, mobile first)
+   │  HTTPS, httpOnly Supabase session cookies
+   ▼
+ govinena-fr: Next.js 16 App Router (Node)
+   • Public: landing, sign-in/register (SEO metadata, robots.txt, sitemap.xml)
+   • Proxy (middleware): verifies the session and redirects to /login or /onboarding
+   • Workspace pages: dashboard, produce, markets, recommendations, monitoring,
+     notifications, history, settings (next-intl en/si/ta)
+   • BFF route handlers /api/*: same-origin checks, strict zod validation, safe error mapping
+   │  server-side only: Bearer token + X-Request-ID
+   ▼
+ govinena-bk: FastAPI (Python 3.12, one process)
+   • Middleware: CORS → JSON logging + correlation ID → security headers → rate limits
+   • Auth: online Supabase token verification, session revocation, per-user filtering
+   • Services: catalog, farmer profile, produce, verified price import/freshness, logistics,
+     crop risk, market comparison, LangGraph recommendation agent, monitoring,
+     notifications, decision history, dashboard, localization
+   • LangGraph agent: deterministic tools compute every number; the reasoner only picks
+     allowlisted explanation sentences (mock mode offline; optional OpenAI)
+   • In-process monitoring worker: durable DB-leased jobs, restart-safe
+   • /health (liveness), /ready (DB + migration head + auth config)
+   │                                   │
+   ▼                                   ▼
+ PostgreSQL 16 (SQLAlchemy + Alembic)  Supabase Auth · optional Mapbox · optional OpenAI
+                                       (each with bounded timeouts and safe fallbacks)
+```
 
-Reusable frontend foundation for an agentic AI-based Farmer Market Decision Support System for Sri Lanka. The public introduction remains at `/`. The application workspace has `/dashboard`, `/produce`, `/markets`, `/recommendations`, `/monitoring`, and `/settings`.
+Key principles:
 
-All workspace information is explicitly labeled as a preview. The dashboard uses local fixtures, not API fallbacks. There are no real agricultural prices, recommendations, or notifications. Account operations now use Supabase Auth and the FastAPI backend; see [authentication setup and verification](AUTHENTICATION.md).
+- **No fabricated data.** Prices come only from audited, verified imports. Missing data
+  produces explicit gaps or "needs input" states, never guesses.
+- **Exact money.** All money is `Decimal`, and numbers are never translated or regenerated.
+- **Privacy.** Logs are allowlisted and redacted. Farmers only ever see their own records.
+
+### Documentation
+
+| Topic | Document |
+| --- | --- |
+| Deployment, environment variables, health, logging, security, CI, data-freshness limits | [DEPLOYMENT.md](DEPLOYMENT.md) (frontend summary; full guide in the backend repo) |
+| Live demo runbook, synthetic seed, fallback plan | `govinena-bk/DEMO.md` |
+| Authentication | [AUTHENTICATION.md](AUTHENTICATION.md) |
+| Catalog / prices / logistics / crop risk | [CATALOG.md](CATALOG.md), [MARKET_PRICES.md](MARKET_PRICES.md), [LOGISTICS.md](LOGISTICS.md), [CROP_RISK.md](CROP_RISK.md) |
+| Comparison and recommendation agent | [MARKET_COMPARISON.md](MARKET_COMPARISON.md), [RECOMMENDATION_AGENT.md](RECOMMENDATION_AGENT.md) |
+| Monitoring / notifications / history / dashboard | [MONITORING.md](MONITORING.md), [NOTIFICATIONS.md](NOTIFICATIONS.md), [DECISION_HISTORY.md](DECISION_HISTORY.md), [DASHBOARD.md](DASHBOARD.md) |
+| Farmer profile / localization | [FARMER_PROFILE.md](FARMER_PROFILE.md), [LOCALIZATION.md](LOCALIZATION.md) |
 
 ## Local development
 
@@ -85,7 +129,7 @@ src/
 │   ├── states/                   Reusable loading, empty, and error states
 │   └── workspace/                Shared feature-placeholder presentation
 ├── features/
-│   ├── dashboard/                Components, hook, types, local preview service
+│   ├── dashboard/                Components, schema and BFF-backed summary (Feature 13)
 │   ├── landing/                  Public introduction and illustration
 │   └── [feature]/components/     Feature-specific placeholder presentation
 ├── config/                       App identity, navigation, public environment
@@ -109,7 +153,7 @@ Semantic CSS variables cover surfaces, text, inputs, borders, focus rings, chart
 
 `src/lib/query-client.ts` creates a fresh Query client during server rendering and retains a stable client in the browser, including across initial suspension. Defaults are a 60-second stale time, no refetch on window focus, at most one query retry for eligible failures, and no automatic mutation retries.
 
-The dashboard's service lives under its feature and returns local fixtures. Its hook owns the query key. Future services should live under `features/<feature>/services`, call the Axios client with a relative endpoint and an `AbortSignal`, and validate responses with Zod. Do not silently substitute preview data when a real API fails. Add server prefetching and hydration only when a real data flow requires it.
+The dashboard reads `/api/dashboard/summary` (BFF to the backend); no fixtures remain. Services should live under `features/<feature>/services`, call the Axios client with a relative endpoint and an `AbortSignal`, and validate responses with Zod. Do not silently substitute preview data when a real API fails. Add server prefetching and hydration only when a real data flow requires it.
 
 ## Axios and environment configuration
 
@@ -145,7 +189,7 @@ The production dependency audit reports zero vulnerabilities. The previous found
 
 ## Imported UI integration
 
-The landing sections remain under `src/components/landing`, with English preview copy in `copy.ts`. The new `ThemeProvider.tsx`, animated `ThemeToggle.tsx`, `app-sidebar.tsx`, `ui/sidebar.tsx`, `reui/timeline.tsx`, and additional UI files are retained. `components/layout/workspace-shell.tsx` wires the imported sidebar into `(workspace)/layout.tsx`; the existing AppShell export delegates to it for compatibility.
+The landing sections remain under `src/components/landing`, with English copy in `copy.ts`. The new `ThemeProvider.tsx`, animated `ThemeToggle.tsx`, `app-sidebar.tsx`, `ui/sidebar.tsx`, `reui/timeline.tsx`, and additional UI files are retained. `components/layout/workspace-shell.tsx` wires the imported sidebar into `(workspace)/layout.tsx`; the existing AppShell export delegates to it for compatibility.
 
 The borrowed project's cart, roles, session endpoints, and translation modules are not present in GoviNena. `context/AuthContext.tsx` now receives a verified provider-linked profile from the server workspace layout; `/auth` redirects to `/login`. Language menus retain their styling and show English plus disabled Sinhala/Tamil options marked as coming soon. Full translations remain future work.
 

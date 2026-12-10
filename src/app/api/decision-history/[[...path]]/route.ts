@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { detailSchema, filterSchema, historyPageSchema, modifiedSchema, outcomePayloadSchema } from "@/features/decision-history/schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "private, no-store" };
 const messages: Record<number, string> = { 400: "Invalid request", 401: "Unauthorized", 403: "Forbidden", 404: "History record not found", 409: "This record changed or this batch's sale is already reported. Reload and try again.", 422: "Check the entered values", 503: "Decision history unavailable" };
@@ -43,6 +44,7 @@ async function forward(request: NextRequest, params: Promise<{ path?: string[] }
   try {
     const response = await backendRequest(`/decision-history${path.length ? `/${path.join("/")}` : ""}${query}`, request.method, body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 409, 422].includes(response.status) ? response.status : 503);
     const data = await response.json();
     return NextResponse.json(kind === "list" ? historyPageSchema.parse(data) : detailSchema.parse(data), { status: response.status, headers });

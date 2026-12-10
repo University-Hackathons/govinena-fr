@@ -23,6 +23,13 @@ export class ApiError extends Error {
   }
 }
 
+function retryAfterMessage(value: unknown) {
+  const seconds = Number.parseInt(String(value ?? ""), 10);
+  return Number.isFinite(seconds) && seconds > 0 && seconds <= 3600
+    ? `Too many requests. Please wait ${seconds} seconds and try again.`
+    : "Too many requests. Please wait a moment and try again.";
+}
+
 // Return safe user-facing text; never expose request headers or raw server bodies.
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
@@ -43,7 +50,7 @@ export function toApiError(error: unknown): ApiError {
             : status === 404
               ? "The requested resource could not be found."
               : status === 429
-                ? "Too many requests. Please try again later."
+                ? retryAfterMessage(error.response.headers?.["retry-after"])
                 : status >= 500
                   ? "The service is temporarily unavailable."
                   : "The request could not be completed. Please check your input.";

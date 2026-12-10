@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { categories, markAllSchema, notificationSchema, pageSchema, preferencesSchema, preferencesUpdateSchema, unreadSchema } from "@/features/notifications/schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "private, no-store" };
 const messages: Record<number, string> = { 400: "Invalid request", 401: "Unauthorized", 403: "Forbidden", 404: "Notification not found", 422: "Check the notification settings", 503: "Notifications unavailable" };
@@ -52,6 +53,7 @@ async function forward(request: NextRequest, params: Promise<{ path?: string[] }
   try {
     const response = await backendRequest(`/notifications${path.length ? `/${path.join("/")}` : ""}${query}`, request.method, body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 422].includes(response.status) ? response.status : 503);
     const data = await response.json();
     const schema = { list: pageSchema, count: unreadSchema, readAll: markAllSchema, read: notificationSchema, getPrefs: preferencesSchema, putPrefs: preferencesSchema }[kind];

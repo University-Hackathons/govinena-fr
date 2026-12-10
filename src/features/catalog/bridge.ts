@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { backendRequest, type BackendPath } from "@/lib/auth/profile";
 import { catalogID, cropPageSchema, cropSchema, marketPageSchema, marketSchema, type CatalogKind } from "./schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "no-store" };
 function error(status: number) {
@@ -21,6 +22,7 @@ export async function forwardCatalog(kind: string, search: URLSearchParams, id?:
   try {
     const response = await backendRequest(path);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 422].includes(response.status) ? response.status : 503);
     const schemas = { crops: { list: cropPageSchema, detail: cropSchema }, markets: { list: marketPageSchema, detail: marketSchema } };
     const schema = schemas[kind as CatalogKind][id !== undefined ? "detail" : "list"];

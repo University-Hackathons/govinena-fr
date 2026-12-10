@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
     });
     // Always verify; never authorize from getSession or cookie presence.
     const { data: { user }, error } = await auth.auth.getUser();
-    const protectedPage = ["/dashboard", "/produce", "/markets", "/recommendations", "/monitoring", "/settings", "/profile", "/onboarding"]
+    const protectedPage = ["/dashboard", "/produce", "/markets", "/recommendations", "/monitoring", "/notifications", "/history", "/settings", "/profile", "/onboarding"]
         .some((path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(`${path}/`));
     if (protectedPage) {
         let status = 401;
@@ -79,5 +79,5 @@ export async function proxy(request: NextRequest) {
     return response;
 }
 export const config = {
-    matcher: ["/dashboard/:path*", "/produce/:path*", "/markets/:path*", "/recommendations/:path*", "/monitoring/:path*", "/settings/:path*", "/profile/:path*", "/onboarding/:path*", "/login", "/register", "/forgot-password", "/reset-password", "/auth/:path*", "/api/users/me", "/api/farmer/profile", "/api/catalog/:path*", "/api/produce/:path*", "/api/prices/:path*", "/api/logistics/:path*", "/api/crop-risk/:path*", "/api/comparisons/:path*", "/api/agent/:path*"],
+    matcher: ["/dashboard/:path*", "/produce/:path*", "/markets/:path*", "/recommendations/:path*", "/monitoring/:path*", "/notifications/:path*", "/history/:path*", "/settings/:path*", "/profile/:path*", "/onboarding/:path*", "/login", "/register", "/forgot-password", "/reset-password", "/auth/:path*", "/api/users/me", "/api/farmer/profile", "/api/catalog/:path*", "/api/produce/:path*", "/api/prices/:path*", "/api/logistics/:path*", "/api/crop-risk/:path*", "/api/comparisons/:path*", "/api/agent/:path*", "/api/monitoring/:path*", "/api/notifications/:path*", "/api/decision-history/:path*", "/api/dashboard/:path*"],
 };

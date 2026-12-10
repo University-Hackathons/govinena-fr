@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { backendRequest } from "@/lib/auth/profile";
 import { checkSchema, monitorDetailSchema, monitorSchema, monitorStatuses } from "@/features/monitoring/schema";
+import { rateLimitedResponse } from "@/lib/http/rate-limit";
 
 const headers = { "Cache-Control": "private, no-store" };
 const messages: Record<number, string> = {
@@ -53,6 +54,7 @@ async function forward(request: NextRequest, params: Promise<{ path?: string[] }
   try {
     const response = await backendRequest(`/monitoring${suffix}${query.size ? `?${query}` : ""}`, request.method, route.kind === "check" ? undefined : body);
     if (!response) return error(401);
+    const limited = rateLimitedResponse(response); if (limited) return limited;
     if (!response.ok) return error([401, 403, 404, 409, 422].includes(response.status) ? response.status : 503);
     const data = await response.json();
     const parsed = route.kind === "list" ? z.array(monitorSchema).parse(data) : route.kind === "check" ? checkSchema.parse(data) : monitorDetailSchema.parse(data);
